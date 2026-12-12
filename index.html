@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10130f">
+    <meta name="description" content="THE ZAGA — a thoughtful everyday assistant with live-updating forex reference rates.">
+    <title>THE ZAGA — your everyday intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="THE ZAGA home">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="brand-name">THE ZAGA<span class="brand-period">.</span></span>
+        </a>
+        <nav class="top-nav" aria-label="Main navigation">
+          <a class="nav-link active" href="#assistant">Assistant</a>
+          <a class="nav-link" href="#markets">Markets</a>
+          <a class="nav-link" href="#tasks">My tasks</a>
+        </nav>
+        <div class="top-actions">
+          <span class="local-time" id="local-time"></span>
+          <span class="live-pill"><span class="live-dot"></span> MARKETS</span>
+          <button class="icon-button refresh-button" id="refresh-markets" type="button" aria-label="Refresh market rates" title="Refresh market rates">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"></path><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"></path></svg>
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <section class="welcome-row">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL AI COMPANION</p>
+            <h1>A little more <span>clarity</span><br>for whatever today brings.</h1>
+            <p class="welcome-copy">Ask a question, untangle an idea, keep a task moving, or check in on the markets.</p>
+          </div>
+          <div class="welcome-note">
+            <span class="note-spark">✳</span>
+            <p>Curious by nature.<br><strong>Helpful by design.</strong></p>
+          </div>
+        </section>
+
+        <section class="market-strip" id="markets" aria-labelledby="market-heading">
+          <div class="section-heading market-heading">
+            <div>
+              <p class="eyebrow">A QUICK PULSE</p>
+              <h2 id="market-heading">Forex watchlist</h2>
+            </div>
+            <div class="market-status">
+              <span class="status-dot" id="market-status-dot"></span>
+              <span id="market-status" aria-live="polite">Connecting to rates…</span>
+            </div>
+          </div>
+          <div class="quote-grid" id="quote-grid" aria-live="polite">
+            <div class="quote-loading">Fetching the latest available reference rates…</div>
+          </div>
+          <p class="market-footnote" id="market-updated">Rates are indicative reference values, not executable prices.</p>
+        </section>
+
+        <div class="workspace-grid">
+          <section class="assistant-panel panel" id="assistant" aria-labelledby="assistant-heading">
+            <div class="panel-heading assistant-heading">
+              <div class="assistant-identity">
+                <div class="avatar" aria-hidden="true">
+                  <span class="brand-mark"><span></span><span></span><span></span></span>
+                </div>
+                <div>
+                  <h2 id="assistant-heading">Talk to Zaga</h2>
+                  <p>Your curious, capable companion</p>
+                </div>
+              </div>
+              <span class="availability"><span class="live-dot"></span> HERE TO HELP</span>
+            </div>
+
+            <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-relevant="additions">
+              <article class="message assistant-message">
+                <div class="message-avatar" aria-hidden="true">Z</div>
+                <div class="message-content">
+                  <p>Hey, I’m Zaga. I can help you think through everyday questions, explore tech, science, maths or art, keep track of tasks, and look at the latest available forex reference rates. What’s on your mind?</p>
+                  <time class="message-time">Just now</time>
+                </div>
+              </article>
+            </div>
+
+            <div class="suggestion-row" aria-label="Try asking">
+              <button class="suggestion-chip" type="button" data-prompt="What is EUR/USD right now?">Check a forex rate <span>↗</span></button>
+              <button class="suggestion-chip" type="button" data-prompt="Explain quantum computing simply">Explore a big idea <span>↗</span></button>
+              <button class="suggestion-chip" type="button" data-prompt="Add task: plan my week">Add a task <span>↗</span></button>
+            </div>
+
+            <form class="chat-form" id="chat-form">
+              <label class="sr-only" for="chat-input">Message THE ZAGA</label>
+              <input id="chat-input" name="message" type="text" placeholder="Ask anything, or tell me what you need…" autocomplete="off" maxlength="600" required>
+              <span class="input-hint">↵</span>
+              <button class="send-button" type="submit" aria-label="Send message">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 14-7-4 14-3-6-7-1Z"></path><path d="m12 13 7-8"></path></svg>
+              </button>
+            </form>
+            <p class="assistant-disclaimer">Zaga’s built-in assistant is a helpful starting point. Verify important facts and financial decisions independently.</p>
+          </section>
+
+          <aside class="side-column">
+            <section class="panel tasks-panel" id="tasks" aria-labelledby="tasks-heading">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">MAKE SPACE TO THINK</p>
+                  <h2 id="tasks-heading">Your tasks <span class="task-count" id="task-count">0</span></h2>
+                </div>
+                <button class="text-button" id="clear-completed" type="button">Clear done</button>
+              </div>
+              <form class="task-form" id="task-form">
+                <label class="sr-only" for="task-input">Add a task</label>
+                <input id="task-input" type="text" placeholder="Add something to your list…" maxlength="120" required>
+                <button type="submit" aria-label="Add task">+</button>
+              </form>
+              <ul class="task-list" id="task-list"></ul>
+              <p class="empty-tasks" id="empty-tasks"><span>✳</span><br>A little room to breathe.<br>Add a task whenever you’re ready.</p>
+              <p class="storage-note">Your list is saved on this device.</p>
+            </section>
+
+            <section class="panel focus-panel">
+              <span class="focus-icon" aria-hidden="true">✳</span>
+              <p class="eyebrow">A NOTE ON MARKETS</p>
+              <h2>Information, not investment advice.</h2>
+              <p>Forex rates shown here are indicative and may be delayed. Always check with a financial provider before making a decision.</p>
+            </section>
+          </aside>
+        </div>
+      </main>
+      <footer class="footer"><span>THE ZAGA<span class="brand-period">.</span></span><span>Made for the questions, plans, and possibilities in your day.</span></footer>
+    </div>
+  </body>
+</html>
