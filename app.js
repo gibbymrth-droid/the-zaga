@@ -10,9 +10,13 @@ const QUOTE_PAIRS = [
 ];
 const TASKS_KEY = "zaga.tasks.v1";
 const PREVIOUS_RATES_KEY = "zaga.previous-rates.v1";
+const AI_ENDPOINT = location.hostname.endsWith(".vercel.app")
+  ? "/api/chat"
+  : "https://the-zaga.vercel.app/api/chat";
 const rates = new Map();
 let previousRates = loadStoredRates();
 let rateRequestInFlight = false;
+let conversationHistory = [];
 
 const quoteGrid = document.querySelector("#quote-grid");
 const statusMessage = document.querySelector("#market-status");
@@ -153,6 +157,7 @@ function createMessage(text, sender) {
   article.append(avatar, content);
   chatMessages.append(article);
   chatMessages.scrollTop = chatMessages.scrollHeight;
+  return paragraph;
 }
 
 function normalizePair(text) {
@@ -201,7 +206,7 @@ function parseTaskCommand(text) {
   return match ? match[1].trim() : null;
 }
 
-function makeAnswer(text) {
+function makeLocalAnswer(text) {
   const lower = text.toLowerCase();
   const pair = normalizePair(text);
   if (pair && /(rate|price|quote|market|forex|exchange|how much|what is|check)/i.test(text)) {
@@ -225,39 +230,42 @@ function makeAnswer(text) {
   const mathAnswer = solveSimpleMath(text);
   if (mathAnswer) return mathAnswer;
 
-  if (/\b(forex|fx market|currency market|exchange rates|market overview|market analysis)\b/i.test(text)) {
-    const quotes = QUOTE_PAIRS
-      .filter(item => rates.has(item.pair))
-      .map(item => `${item.pair} ${formatRate(rates.get(item.pair), item)}`);
-    if (!quotes.length) return "I can’t reach the forex reference feed at the moment. The watchlist has a refresh button if you’d like to try again.";
-    return `Here’s the latest available reference snapshot: ${quotes.join(" · ")}. These are indicative rates, not live executable prices. A short-term trend needs reliable historical data; I only compare against a prior snapshot saved on this device, so I can’t infer a broader market direction.`;
-  }
-
-  if (/\b(quantum computing|quantum computer)\b/i.test(lower)) {
-    return "A regular computer stores information as bits (0 or 1). A quantum computer uses quantum bits, which can behave like combinations of states and can be linked through entanglement. That can help with a few specialized problems, but it doesn’t make quantum computers faster at everything.";
-  }
-  if (/\b(art|painting|creativity|creative)\b/i.test(lower)) {
-    return "Art can be a way to notice, interpret, and communicate an experience. If you’re looking for a practical starting point, pick one subject, limit yourself to two or three materials, and make a quick first draft before judging it. Is there a style or project you have in mind?";
-  }
-  if (/\b(science|photosynthesis|gravity|climate|atom|biology|physics)\b/i.test(lower)) {
-    return "Happy to explore that. A useful way into a science question is to separate what we observe, what might explain it, and what evidence would test the explanation. Tell me the specific topic and I’ll break it down in plain language.";
-  }
-  if (/\b(technology|tech|programming|computer|internet|ai|artificial intelligence)\b/i.test(lower)) {
-    return "Technology is easier to understand when we break it into inputs, processing, and outputs. Tell me which tool, concept, or problem you’re curious about and I’ll explain it step by step.";
-  }
-  if (/\b(stressed|overwhelmed|difficult day|bad day|can't cope|cannot cope)\b/i.test(lower)) {
-    return "That sounds like a lot to carry. It may help to pause, take one slow breath, and choose just the next small thing—not the whole day. If you want, tell me what’s weighing on you and we can sort it into manageable steps.";
-  }
-  if (/\b(plan|organize|schedule|routine|priorit|procrastinat)\b/i.test(lower)) {
-    return "Let’s make it manageable: write down everything on your mind, pick the one thing that matters most today, then choose a first step small enough to do in ten minutes. I can also add tasks to your list—try “Add task: …”.";
-  }
-  if (/^(hi|hello|hey|good morning|good afternoon|good evening)\b/i.test(lower)) {
-    return "Hi! I’m here for questions, ideas, quick maths, task planning, and forex reference rates. What would be useful right now?";
-  }
   if (/\b(help|what can you do|capabilities)\b/i.test(lower)) {
-    return "I can help with quick arithmetic, explain common tech and science ideas, offer creative prompts or everyday planning suggestions, save and list tasks, and show indicative forex reference rates. I work without an external AI service, so for a broad or current factual question, share details and I’ll do my best—or help you find what to verify.";
+    return "I can answer open-ended questions, explain tech, science, maths and art, help you think through everyday problems, manage tasks, and discuss forex using the latest available reference rates. I’m AI-powered, but verify important facts and financial decisions independently.";
   }
-  return "I’m listening. I can help break a problem into steps, talk through everyday decisions, explore a tech/science/art topic, do a quick calculation, manage a task, or check forex reference rates. Share a little more context and we’ll work through it together.";
+  return null;
+}
+
+function getMarketContext() {
+  return QUOTE_PAIRS
+    .filter(pair => rates.has(pair.pair))
+    .map(pair => ({
+      pair: pair.pair,
+      rate: rates.get(pair.pair),
+      providerUpdatedAt: updatedMessage.textContent,
+    }));
+}
+
+async function askAI() {
+  const response = await fetch(AI_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      messages: conversationHistory.slice(-10),
+      marketData: getMarketContext(),
+    }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(result && typeof result.error === "string"
+      ? result.error
+      : `The AI service returned an error (${response.status}).`);
+  }
+  if (!result || typeof result.reply !== "string" || !result.reply.trim()) {
+    throw new Error("The AI service returned an empty response. Please try again.");
+  }
+  return result.reply.trim();
 }
 
 function readTasks() {
@@ -341,7 +349,37 @@ chatForm.addEventListener("submit", event => {
   if (!text) return;
   createMessage(text, "user");
   chatInput.value = "";
-  createMessage(makeAnswer(text), "assistant");
+  conversationHistory.push({ role: "user", content: text });
+  const localAnswer = makeLocalAnswer(text);
+  if (localAnswer !== null) {
+    createMessage(localAnswer, "assistant");
+    conversationHistory.push({ role: "assistant", content: localAnswer });
+    conversationHistory = conversationHistory.slice(-10);
+    return;
+  }
+
+  const sendButton = chatForm.querySelector('button[type="submit"]');
+  sendButton.disabled = true;
+  chatInput.disabled = true;
+  const replyElement = createMessage("Thinking…", "assistant");
+  askAI()
+    .then(reply => {
+      replyElement.textContent = reply;
+      conversationHistory.push({ role: "assistant", content: reply });
+      conversationHistory = conversationHistory.slice(-10);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    })
+    .catch(error => {
+      console.error("Could not get an AI response.", error);
+      replyElement.textContent = `${error.message} Your message wasn’t saved; please try again.`;
+      conversationHistory.pop();
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    })
+    .finally(() => {
+      sendButton.disabled = false;
+      chatInput.disabled = false;
+      chatInput.focus();
+    });
 });
 
 document.querySelectorAll(".suggestion-chip").forEach(button => {

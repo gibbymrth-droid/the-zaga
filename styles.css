@@ -131,8 +131,10 @@ h1 span { color: var(--green); }
 .input-hint { color: var(--faint); font-size: 11px; }
 .send-button { width: 29px; height: 29px; display: grid; place-items: center; border: 0; border-radius: 6px; background: var(--green); color: #182012; cursor: pointer; transition: background .2s, transform .2s; }
 .send-button:hover { background: #d5f59b; transform: translateY(-1px); }
+.send-button:disabled { cursor: wait; opacity: .6; transform: none; }
 .send-button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .assistant-disclaimer { margin: 9px 0 0; color: var(--faint); font-size: 9px; text-align: center; }
+.chat-form input:disabled { opacity: .6; }
 
 .side-column { display: grid; gap: 15px; }
 .tasks-panel { min-height: 327px; padding: 18px 17px 13px; }
